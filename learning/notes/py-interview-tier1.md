@@ -5,7 +5,7 @@ date: 2026-12-31
 summary: Eighteen questions about Python and pandas for your first job with data. A loop that forgets an umbrella, a file that stops in the middle, an average that leaves half of the rows out, and dates that are only wrong until the twelfth of the month. Each one has a good answer, a weak answer and a follow-up, and you can run the code.
 ---
 
-Eighteen umbrellas hang on a rail, and a question is tied to each of them. The woman who wrote the questions isn't there. The man who asks them has never asked anybody questions for a job. And one of Neha's answers will be perfect. Then two umbrellas lie on the counter.
+Eighteen umbrellas hang on a rail, and a question is tied to each of them. The woman who wrote the questions isn't there. The man with the answers has never spoken to anybody about a job. And Neha, who would like to have this job, has come an hour too early.
 
 After this page, you know what a good answer does before it names a function.
 
@@ -32,7 +32,7 @@ Press **Run it** under a block, and the code runs in your browser. The small tab
 
 *Friday, three o'clock, at the depot in Jaipur. Ask for Suresh.* That's all it said in the letter.
 
-It's only two o'clock. Neha comes across the yard very fast, and her hands are empty. She doesn't look for anybody. She looks for a door, and she finds it. *Khoya Paya* is written above it, lost and found. She goes in at once.
+It's only two o'clock. Neha comes across the yard very fast. *Khoya Paya* is written above the door, lost and found. She goes in at once.
 
 > **Neha:** "Excuse me, I only wanted to ask..."
 >
@@ -44,7 +44,7 @@ He says that to everybody who comes through this door. But Neha closes her mouth
 
 Suresh looks at something under his counter, and he says nothing.
 
-Then he explains it to her. Nisha can't be here today, because her evening is Monday. So she's written eighteen questions on the back of eighteen paper labels, and Suresh has tied them to eighteen umbrellas that nobody has fetched. Neha takes one umbrella after the other, and reads the question aloud. The answers are on a list in Nisha's handwriting, and only Suresh has it.
+Then he explains it to her. Nisha can't be here today, because her evening is Monday. So she's written eighteen questions on the back of eighteen paper labels, and Suresh has tied them to eighteen umbrellas that nobody has fetched. Neha takes one umbrella after the other, and reads the question aloud. If there's code, it's on a sheet of paper that's folded behind the label. The answers are on a list in Nisha's handwriting, and only Suresh has it.
 
 > **Suresh:** "Most of it has happened to me. But I've never asked anybody questions for a job."
 >
@@ -54,13 +54,9 @@ There's still an hour. Neha doesn't sit down. She goes along the shelf and reads
 
 At three, Suresh puts on his glasses and unfolds the list.
 
-> **Suresh:** "Before the first question, it says here: *Look at her papers.*"
+> **Suresh:** "Before the first question, it says here: *Look at her papers.*" He counts the umbrellas once more. "Eighteen. Shall we begin with them?"
 >
-> **Neha:** "Can we do that at the end?"
-
-He looks at her over his glasses for a while.
-
-> **Suresh:** "We can do that at the end," he says.
+> **Neha:** "Yes," she says. "With the umbrellas."
 
 ## What a good answer sounds like
 
@@ -70,14 +66,14 @@ Names of functions alone are a weak answer. In work with data, four small questi
 |---|---|
 | *What is one row?* | "One row is one thing that was found. It isn't one person." |
 | *What do I expect to come out?* | "From 200 rows, I expect 200. If there are more, something fits twice." |
-| *What does it do with the odd ones?* | "Three buses are empty. They'd be on no pile, so I count them separately." |
+| *What does it do with the odd ones?* | "In three rows, there's no bus. My filter would leave them out, so I count them separately." |
 | *How do I check it?* | "I look for one umbrella that I know." |
 
 The *odd ones* are the rows that aren't like the others: the empty ones, the double ones, the unknown ones. Code nearly always works for the normal rows, so people want to hear what you do with the others.
 
 Often, one of the four is enough for an answer. But say it **before** you name the function. Then everybody can hear that you think about the data first.
 
-> **Practise it like this:** read a question, and close your eyes. Answer aloud. Then look. At one question, you'll first hear what Neha says. Stop there, and think about what you'd say.
+> **Practise it like this:** read a question, and close your eyes. Answer aloud. Then look.
 
 ## Group 1: Values, lists and small loops
 
@@ -89,7 +85,7 @@ These questions belong to chapter 1, [Nine times no](#py-first-lines).
 
 > **The idea:** Something that's made of digits isn't always a number.
 
-**A good answer:** "I ask him if he'd ever add up two telephone numbers. If not, they're names made of digits, and I keep them as text. From the stop `0417`, `int` makes 417. The zero is gone, and there's no error. If there's also a stop `417`, the two are the same now. Things that I calculate with are different: a price, or a number of days. In a CSV file, everything arrives as text. So I decide it for each column, with one question: would I ever add it up?"
+**A good answer:** "I ask him if he'd ever add up two telephone numbers. If not, they're names made of digits, and I keep them as text. From the stop `0417`, `int` makes 417. The zero is gone, and there's no error. If there's also a stop `417`, the two are the same now. Things that I calculate with are different: a price, or a number of days. In a CSV file, everything is text. But pandas guesses the types while it reads, and then the zero is gone already. So I say it at that moment: `dtype={"stop": str}`. And I decide it for each column with one question: would I ever add it up?"
 
 **Weak answer:** "It doesn't matter, you can always change it back." (You can make a text from 417 again. But nobody knows any more if there was a zero.)
 
@@ -117,7 +113,9 @@ print(shelf)
 
 The method `remove` takes the first entry with this value out of the list.
 
-**A good answer:** "The loop goes from place to place. At the first place, it finds an umbrella and takes it out. Now all the others move up. The second umbrella stands at the first place. But the loop goes on to the second place, and there's the bag. So it has never looked at the second umbrella. I'd build a new list with the things that should stay: `rest = [thing for thing in shelf if thing != "umbrella"]`. Then nothing moves while I'm looking. And I still have the old list, so I can count."
+**A good answer:** "The loop goes from place to place. At the first place, it finds an umbrella and takes it out. Now all the others move up. The second umbrella stands at the first place. But the loop goes on to the second place, and there's the bag. So it has never looked at the second umbrella. I'd build a new list with the things that should stay: take each thing on the shelf, if it isn't an umbrella. Then nothing moves while I'm looking. And I still have the old list, so I can count."
+
+As code, that's `rest = [thing for thing in shelf if thing != "umbrella"]`.
 
 **Weak answer:** "I'd let the loop run twice." (That helps here. With four umbrellas in a row, one is still there after the second time.)
 
@@ -135,7 +133,7 @@ The method `remove` takes the first entry with this value out of the list.
 
 **Interviewer follow-up:** *You can give `get` a second value: `thing.get("owner", "nobody")`. Is that a good idea?*
 
-**Answer:** "Only if it's true. *Nobody* sounds as if we'd asked. If nobody has asked yet, my program has invented an answer."
+**Answer:** "Only if it's true. *Nobody* sounds as if we'd asked. If nobody has asked yet, my program has invented an answer. And if I must know whether the label itself is missing, I ask `"owner" in thing`. `get` also gives me `None` when the label is there and its value is `None`."
 
 ## Group 2: Files from other people
 
@@ -159,7 +157,7 @@ These questions belong to chapter 2, [Eight questions from Kota](#py-files).
 
 > **Scenario:** The program reads the file with `encoding="utf-8"`. In one line, there's the name of a shop, *Café Jaipur*. Your colleague has added `errors="ignore"` to `open`.
 
-**A good answer:** "No. Now it reads *Caf Jaipur*, and nobody notices it. The error told us something useful: this file wasn't written in UTF-8. At this moment, nothing was lost. We only had the wrong table. So I take `ignore` out again, and I ask the sender how the file is saved. If it's the old Western table, I read it with `encoding="cp1252"`, and the *é* is there. And how long has the program been running with `ignore`? All the files from that time have to be read again."
+**A good answer:** "No. Now it reads *Caf Jaipur*, and nobody notices it. The error told us something useful: this file wasn't written in UTF-8. At this moment, nothing was lost. We only had the wrong table. So I take `ignore` out again, and I ask the sender how the file is saved. If it's the old Western table, I read it with `encoding="cp1252"`. Then I look at some names, because this table hardly ever gives an error, not even for the wrong file. And how long has the program been running with `ignore`? All the files from that time have to be read again. If we haven't kept them, I ask for them once more."
 
 **Weak answer:** "It's only one letter." (It's one letter in this line. Nobody has counted the others.)
 
@@ -193,7 +191,7 @@ umbrella,14
 bag,61
 ```
 
-**A good answer:** "They see two rows, and they think that's all. With `"w"`, Python empties the old file at once. So yesterday's list is gone, and today's isn't complete. I'd change two things. First, I prepare all the rows before I open the file. Then most errors come while the old list is still there. Second, I write into a file with another name, for example `list.part`. When it's complete, I put it in the place of the old one with `os.replace`. So people always see a whole list, the old one or the new one."
+**A good answer:** "They see two rows, and they think that's all. With `"w"`, Python empties the old file at once. So yesterday's list is gone, and today's isn't complete. I'd change two things. First, I prepare all the rows before I open the file. Then most errors come while the old list is still there. Second, I write into a file with another name in the same folder, for example `list.part`. When it's complete and closed, I put it in the place of the old one with `os.replace`. So people see a whole list, the old one or the new one."
 
 **Weak answer:** "`with` closes the file, so it's safe." (It's closed properly. There are only two rows in it.)
 
@@ -223,7 +221,7 @@ print(len(people), "people,", len(rows), "rows")
 3 people, 4 rows
 ```
 
-**A good answer:** "I ask what the table is for, because that decides what one row is. Here, it's one lost thing. So Radha has two rows, and Shyam has two. But Usha has none. Her list is empty, so the inner loop does nothing, and she isn't in the table at all. If somebody only needs the things, that's fine. If somebody wants to call all the people with this table, nobody calls Usha. Then I'd write one row for her as well, with an empty field for the thing. And I'd say to the person who gets the table: *Radha is in it twice, so rows aren't people.*"
+**A good answer:** "I ask what the table is for, because that decides what one row is. Here, it's one lost thing, so it's four rows: two for Radha, two for Shyam, and none for Usha. Her list is empty, so the inner loop does nothing. If somebody only needs the things, that's fine. If somebody wants to call all the people with this table, nobody calls Usha. Then I'd write one row for her as well, with an empty field for the thing. That makes five rows for four things, so from then on I count the filled fields and not the rows. And I'd say to the person who gets the table: *Radha is in it twice, so rows aren't people.*"
 
 **Weak answer:** "Three people, so three rows." (Then Radha's two things are in one field, and nobody can count things any more.)
 
@@ -258,7 +256,7 @@ print(things[things["bus"] == "14"])
 3  umbrella  14
 ```
 
-> **Suresh:** "The last line, please. Explain it to me as I was in June."
+> **Suresh:** "The last line, please. In June, I'd never seen a line of Python. Explain it as if it were still June."
 
 **A good answer:** "I begin inside. `things["bus"]` is the column with the buses. Behind it stands a question: *is it 14?* pandas asks this in each row, and it notes the answers: yes, no, no, yes. That's step one. In step two, these answers are laid on the whole table, and only the rows with a yes come through. The table itself stays as it is. And the line doesn't tell you one thing: we don't know the bus of the hat. It got a no as well."
 
@@ -286,7 +284,7 @@ print(days.count(), "of", len(days), "rows are in it")
 3 of 6 rows are in it
 ```
 
-**A good answer:** "I ask how many rows are in this average. `mean` leaves out the empty fields, and it doesn't say so. Here, it's three of six. And the other three aren't mistakes. Nobody has fetched these things yet. Perhaps they've been here for weeks. So this average only knows the things that went home quickly. I'd say it in two sentences: *Half of the things have been fetched, on average after two days. The other half is still here.* And I wouldn't write a zero into the empty fields. Zero days would mean that somebody came at once."
+**A good answer:** "I ask how many rows are in this average. `mean` leaves out the empty fields, and it doesn't say so. Here, it's three of six. Then I ask what an empty field means. If it means *still here*, this average only knows the things that went home quickly. The others have perhaps been here for weeks. Then I'd say it in two sentences: *Half of the things have been fetched, on average after two days. The other half is still here.* If somebody only forgot to write down the day, I can't say that. And I wouldn't write a zero into the empty fields. Zero days would mean that somebody came at once."
 
 **Weak answer:** "Two days is good, so everything's fine here." (It's good for the people who came.)
 
@@ -314,7 +312,7 @@ Suresh makes a cross. But he doesn't look at the next umbrella. He looks at Neha
 >
 > **Suresh:** "In general."
 
-Neha looks at her hands. They're still empty.
+Neha looks at the rail with the umbrellas.
 
 > **Neha:** "No," she says.
 >
@@ -322,9 +320,9 @@ Neha looks at her hands. They're still empty.
 
 He writes something on his list, but it isn't a cross.
 
-## Group 4: Clean words, and two umbrellas
+## Group 4: Clean words and real numbers
 
-The tenth umbrella is so old that three of its ribs look out. Nobody has fetched it, and Neha can understand why.
+The tenth umbrella is so old that the metal comes through the cloth in three places. Nobody has fetched it, and Neha can understand why.
 
 These questions belong to chapter 4, [The same book twice](#py-clean).
 
@@ -332,7 +330,7 @@ These questions belong to chapter 4, [The same book twice](#py-clean).
 
 > **The idea:** First what does no harm, then what comes most often, and then a person.
 
-**A good answer:** "I begin with what means nothing: spaces at the ends, and capital letters. I do that on a copy, and I count the different words again. Then I count how often each word comes, and I begin at the top. I ask somebody who knows the towns, and I write the answers into a dictionary. I don't guess, because two names that look like a typing mistake can be two towns. If a word isn't in the dictionary, its field stays empty, and the word goes onto a list. So I'll see it when somebody finds way number 301. And I ask if people could choose the town from a list. Then this work ends one day."
+**A good answer:** "I begin with what means nothing: spaces at the ends, and capital letters. I do that on a copy, and I count the different words again. Then I count how often each word comes, and I begin at the top. I ask somebody who knows the towns, and I write the answers into a dictionary. The right names go in, too, each one with itself as the answer. Otherwise they'd become empty. I don't guess, because two names that look like a typing mistake can be two towns. If a word isn't in the dictionary, its field stays empty, and the word goes onto a list. So I'll see it when somebody writes a town in a new way. And I ask if people could choose the town from a list. Then this work ends one day."
 
 **Weak answer:** "There are tools that find the most similar word." (They can suggest one. But they compare letters. They don't know the towns.)
 
@@ -342,7 +340,7 @@ These questions belong to chapter 4, [The same book twice](#py-clean).
 
 ### Q11. A table has 1,000 rows. 20 of them are exact copies of another row. What do you do?
 
-> **The idea:** Which question comes before the function?
+> **The idea:** Say what you do, and how you check it.
 
 ```python
 from itertools import product
@@ -351,9 +349,10 @@ kinds = ["black umbrella", "red bag", "blue bottle", "grey scarf",
          "white hat", "silver keys", "green book"]
 buses = ["14", "61", "3", "7", "21"]
 rows = list(product(kinds, buses, range(1, 29)))
+more = [("black umbrella", "14", day) for day in range(1, 21)]
 
-table = pd.DataFrame(rows + rows[:20], columns=["what", "bus", "day_in_august"])
-
+table = pd.DataFrame(rows + more, columns=["what", "bus", "day_in_august"])
+table = table.sort_values("day_in_august", kind="stable", ignore_index=True)
 print(len(table), "rows,", table.duplicated().sum(), "copies")
 ```
 
@@ -361,7 +360,7 @@ print(len(table), "rows,", table.duplicated().sum(), "copies")
 1000 rows, 20 copies
 ```
 
-(`product` puts each kind together with each bus and each of 28 days. That's 980 different rows. The first 20 are added once more.)
+(`product` puts each kind together with each bus and each of 28 days. That's 980 different rows. Then 20 more rows are added, and the table is sorted by day.)
 
 Neha smiles. She doesn't even hang the umbrella back on the rail. She answers at once:
 
@@ -385,7 +384,7 @@ Now she sees the small numbers on the labels, too. Each umbrella has its own.
 >
 > **Suresh:** "No," he says. "There wasn't."
 
-**A good answer:** "First I ask what makes a thing the same thing. Is there a number that each thing has only once? If two rows have the same number, somebody has written one thing down twice, and one row can go. If there's no such number, I can't see it in the table. *Equal* only means that the table doesn't know the difference. So I don't delete anything yet. I count the copies, and I look at them: which kind, which bus, which days? Then I ask the person who wrote the list: *how many should be double?* If the answer is 20, I remove them with `drop_duplicates`, I keep the removed rows in a file, and I check that 980 are left. If the answer is *none, it was raining*, all 1,000 stay. And I ask for a number on each thing."
+**A good answer:** "First I ask what makes a thing the same thing. Is there a number that each thing has only once? Sometimes, that's two columns together, for example the room and the number. If they're the same, it's one thing, and one row can go. If there's no number, I can't see it. *Equal* only means that the table doesn't know the difference. So I don't delete anything yet. I look at the copies: which kind, which bus, which days? Then I ask the person who wrote the list: *how many should be double?* If it's 20, I remove them, I keep the removed rows in a file, and I check that 980 are left. If the answer is *none, it was raining*, all 1,000 stay. And I ask for a number on each thing."
 
 So let's look at the copies. `keep=False` shows both rows of each pair:
 
@@ -403,7 +402,7 @@ print(twice["day_in_august"].nunique(), "different days")
 20 different days
 ```
 
-All of them are black umbrellas from bus 14, on 20 different days. If somebody had typed rows twice by mistake, there'd be bags and keys among them, too. So these are probably 20 real umbrellas. The table can't prove it, but now you know what to ask.
+All of them are black umbrellas from bus 14, two on each of 20 days. They don't stand in one block, either. If a file had been loaded twice, there'd be bags and keys among them, too. So these are probably 20 more real umbrellas. The table can't prove it, but now you know what to ask.
 
 **Weak answer:** "`drop_duplicates()`, and it's done." (The line is perfect. It just answers a question that nobody has asked yet.)
 
@@ -411,7 +410,7 @@ All of them are black umbrellas from bus 14, on 20 different days. If somebody h
 
 **Answer:** "Then I'd see a whole block, with all kinds of things. That's why I like a column that says which file a row came from. Then I remove the second file, and not rows that look alike."
 
-Suresh folds his list, so that Neha can read only one line. For the other questions, there's an answer in Nisha's handwriting. Behind number 11, it only says: *I said the same thing in July. Wait with the umbrellas until she has finished.* Then he makes a cross there, too.
+Suresh folds his list, so that Neha can read only one line. For the other questions, there's an answer in Nisha's handwriting. Behind number 11, it only says: *She'll probably say* drop_duplicates. *I said it, too, in July. Let her finish, and then fetch the two umbrellas.* Then he makes a cross there, too.
 
 [Two black umbrellas are two umbrellas](#py-clean/h-two-black-umbrellas-are-two-umbrellas) tells you what happened in July.
 
@@ -423,7 +422,7 @@ Suresh folds his list, so that Neha can read only one line. For the other questi
 weight = pd.Series(["2 kg", "500 g", "1.5 kg", "3"])
 
 number = weight.str.extract(r"([\d.]+)", expand=False).astype(float)
-unit = weight.str.extract(r"(kg|g)", expand=False)
+unit = weight.str.lower().str.extract(r"(kg|g)", expand=False)
 
 print("The heaviest one:", number.max())
 print(unit.tolist())
@@ -436,7 +435,7 @@ The heaviest one: 500.0
 
 The first pattern takes out digits and points. The second one takes out *kg* or *g*. `astype(float)` makes numbers from the texts.
 
-**A good answer:** "The unit. If I only take out the digits, I get 2, 500, 1.5 and 3. There's no error, and the lightest thing is now the heaviest one. So I take out two things: the number and the unit. Then I bring them all to one unit. The 500 grams become 0.5 kilos. The last one has no unit. Perhaps it's three kilos, but I don't know that. So I leave it empty, and I count it. Then I look at the largest value, and I ask myself if a person could carry that onto a bus. And I call the new column `weight_kg`, so that nobody has to ask."
+**A good answer:** "The unit. If I only take out the digits, I get 2, 500, 1.5 and 3. There's no error, and the lightest thing is now the heaviest one. So I take out two things: the number and the unit. Then I bring them all to one unit. The 500 grams become 0.5 kilos. The last one has no unit. Perhaps it's three kilos, but I don't know that. So I leave it empty, and I count it. I also look at how people write it: *Kg* with a big K, or *1,5* with a comma. My pattern could read that wrongly. Then I look at the smallest and the largest value. Could a person carry that onto a bus? And I call the new column `weight_kg`, so that nobody has to ask."
 
 **Weak answer:** "One pattern for the digits, and it's done." (Then a scarf weighs 500, and nobody knows 500 of what.)
 
@@ -446,7 +445,7 @@ The first pattern takes out digits and points. The second one takes out *kg* or 
 
 ## Group 5: Days that aren't days
 
-It's a quarter past four. Gopal comes over from the tea stall and puts three glasses on the counter, beside the two black umbrellas. One of the glasses leaves a wet ring on label number 13.
+It's a quarter past four. Gopal comes over from the tea stall and puts three cups of tea on the counter, beside the two black umbrellas. One of the cups leaves a wet ring on label number 13.
 
 These questions belong to chapter 5, [A suit from the seventh of March](#py-dates).
 
@@ -468,19 +467,19 @@ These questions belong to chapter 5, [A suit from the seventh of March](#py-date
 
 **Interviewer follow-up:** *One of the two times is in UTC, and the other one is in Indian time. Neither of them says so.*
 
-**Answer:** "Then the difference is wrong by five and a half hours, and nothing warns me. So I give each time its own zone first, with `tz_localize`. Then I bring both to the Indian clock, because that's the one on the wall in this room. And only then do I look at the day."
+**Answer:** "Then the difference is wrong by five and a half hours, and nothing warns me. So first I ask the people who write these times: which clock is it? Then I give each time its own zone, with `tz_localize`. I bring both to the Indian clock, because that's the one on the wall in this room. And only then do I look at the day."
 
 ### Q14. On 1 January, 300 things were found. On all the other days, it's about six. What has happened?
 
 > **The idea:** A date can be possible, and still nobody has chosen it.
 
-**A good answer:** "I think that nobody chose this date. Perhaps the form always begins with 1 January, and people press *Save*. Or somebody only knew the year, and a program made a full date from it. pandas does that, too: from *2026* alone, it makes 1 January 2026. The day is possible, so a check for the future doesn't find it. I find it with `value_counts` on the column with the dates, and a look at the top. Then I ask the people in the room. If it was the form, we don't know these 300 days. So I leave the dates empty, but I keep the rows. And the form should begin with an empty date."
+**A good answer:** "I think that nobody chose this date. Perhaps the form always begins with 1 January, and people press *Save*. Or somebody only knew the year, and a program made a full date from it. pandas does that, too: from the text *2026*, it makes 1 January 2026. The day is possible, so a check for the future doesn't find it. I find it with `value_counts` on the column with the dates, and a look at the top. Then I ask the people in the room. If it was the form, about six of the 300 dates are probably right, but I can't see which. So I keep the old column, and in the new one, I leave these dates empty. The rows stay. And the form should begin with an empty date."
 
-**Weak answer:** "That's an outlier, I'd remove it." (The 300 things are real. Only their date isn't.)
+**Weak answer:** "That's an outlier, I'd remove it." (An outlier is a value that's far away from all the others. But the 300 things are real. Only their date isn't.)
 
 **Interviewer follow-up:** *And if it says 1 January 1970?*
 
-**Answer:** "Then it was probably a zero once. Many computers count time from this day on. I've tried it in pandas: `pd.to_datetime(0)` gives 1 January 1970. So I look for the place where an empty field became a 0."
+**Answer:** "Then it was probably a number, and not a date. Many computers count time from this day on. I've tried it in pandas: `pd.to_datetime(0)` gives 1 January 1970. With the number 2026, it's the same day, because pandas counts in very small steps. So I look for the place where an empty field became a 0, or where a year arrived as a number."
 
 ### Q15. Your program reads one file each day. Until 31 August, the dates looked right. Since 1 September, they've been wrong, and nobody has changed anything. What is it?
 
@@ -501,9 +500,9 @@ block 9:2: UserWarning: Parsing dates in %d/%m/%Y format when dayfirst=False (th
 01/09/2026 -> 09 January
 ```
 
-**A good answer:** "I think of the format. The file puts the day first, but my program never says so. So pandas guesses, each day from the first date in the file. On 31 August, that's easy, because there's no month 31. There was even a warning, and the date was right. On 1 September, both ways are possible, and pandas takes the American one, the month first. So it reads 9 January. This time, there's no warning. So the program is right from the 13th to the end of each month, and wrong at the beginning. I name the format: `format="%d/%m/%Y"`. Then a strange date gives an error. And I read the files from the first days of July and August again. They were wrong, too, only nobody noticed it."
+**A good answer:** "I think of the format. The file puts the day first, but my program never says so. So pandas guesses, each day from the first date in the file. On 31 August, that's easy, because there's no month 31. There was even a warning, and the date was right. On 1 September, both ways are possible, and pandas takes the American one, the month first. So it reads 9 January. This time, there's no warning. So the program is right from the 13th on. Before that, it's wrong, except on a day such as 8 August. I name the format: `format="%d/%m/%Y"`. Then pandas doesn't guess any more. And there's one file for each day, so I also check that the dates fit the day of the file. That finds it even on the first of the month. Then I read the old files from the first twelve days of each month again. They were wrong, too, only nobody noticed it."
 
-**Weak answer:** "I'd add `dayfirst=True`." (It helps today. But it's a wish and not a rule. When the sender changes the format, the program goes on.)
+**Weak answer:** "I'd add `dayfirst=True`." (It helps today. But it's a wish and not a rule. If the day can't stand first, pandas turns the date round.)
 
 **Interviewer follow-up:** *How could you have found it before September?*
 
@@ -511,7 +510,11 @@ block 9:2: UserWarning: Parsing dates in %d/%m/%Y format when dayfirst=False (th
 
 ## Group 6: Two tables, side by side
 
-Three umbrellas are left, and it's half past four. Outside, the rain begins. Suresh drinks his tea. He looks at the clock, and he looks at Neha, as if he were waiting for something.
+Three umbrellas are left, and it's half past four. Outside, the rain begins. Suresh drinks his tea.
+
+> **Suresh:** "On some days, people only notice in the evening that something's gone," he says.
+
+Neha looks into her cup.
 
 These questions belong to chapter 6, [Nine people for one umbrella](#py-merge).
 
@@ -519,7 +522,7 @@ These questions belong to chapter 6, [Nine people for one umbrella](#py-merge).
 
 > **The idea:** The three joins do different things with the rows that have no partner.
 
-**A good answer:** "On the left, I have the calls of people who've lost something. On the right, I have the things on the shelf. An inner join only gives me the pairs: a call, and a thing that fits. All the others are gone, and nobody tells me. A left join gives me the pairs, and also each call that has found nothing. The fields for the thing are empty there. An outer join gives me all of it: the pairs, the calls without a thing, and the things without a call. So before I join, I ask: *who mustn't get lost?* If each caller should get an answer, also a *not yet*, I take the left join."
+**A good answer:** "On the left, I have the calls of people who've lost something. On the right, I have the things on the shelf. An inner join only gives me the pairs: a call, and a thing that fits. All the others are gone, and nobody tells me. A left join gives me the pairs, and also each call that has found nothing. The fields for the thing are empty there. An outer join gives me all of it: the pairs, the calls without a thing, and the things without a call. And if one call fits two things, it's there twice, in each of the three joins. So before I join, I ask: *who mustn't get lost?* If each caller should get an answer, even if it's only *not yet*, I take the left join."
 
 ```mermaid
 flowchart LR
@@ -561,13 +564,15 @@ Nothing found: ['Usha']
 Found twice: ['Radha']
 ```
 
-**A good answer:** "I don't know yet. Perhaps they aren't the same people any more. Look at the four calls. Two bags fit Radha's call, so she's there twice. Nothing fits Usha's call, so she's gone. One more and one less, and it's four again. So I ask two questions after a join: who has found nothing, and who is there more than once? For the first one, I take a left join with `indicator=True`, and I look for `left_only`. For the second one, I use `duplicated`. And if I already know that each call may find only one thing, I write that into the join, with `validate`. Then it stops by itself."
+(Here, each name is there only once, so the name is enough. In real data, take the number of the call. One person can call twice, and two people can have the same name.)
+
+**A good answer:** "First I ask which join it was. After a left join, 200 rows mean that no call is there twice. But I don't know how many have found nothing. After an inner join, as here, they don't even have to be the same calls. Two bags fit Radha's call, so she's there twice. Nothing fits Usha's call, so she's gone. One more and one less, and it's four again. So I take a left join with `indicator=True`, and I ask three questions. Which calls have found nothing? Which call is there more than once? And which thing is there more than once? I can't give it to two people. If each call may find only one thing, I write `validate="many_to_one"`, and then the join stops by itself."
 
 **Weak answer:** "Yes. Nothing was lost, and nothing was added." (Ask Usha.)
 
 **Interviewer follow-up:** *Then I don't have to count the rows any more?*
 
-**Answer:** "I still count them. If the number is different, I know at once that something has happened. If it's the same, I look at the names, too."
+**Answer:** "I still count them. If the number is different, I know at once that something has happened. If it's the same, I still look at who's missing and who's there twice."
 
 ### Q18. After the join, three things are left over. Nobody has asked for them. What do you tell your boss?
 
@@ -575,7 +580,7 @@ Found twice: ['Radha']
 
 It's the last umbrella, a small blue one. Neha reads the question aloud, and she begins quickly, as before.
 
-> **Neha:** "First I check if it's my mistake. Perhaps somebody has asked, but for a *tiffin* and not for a *lunch box*. So I let the leftovers from both sides meet once more, with a shorter key. And if there's still nobody, I don't say that nobody wants them. There can be many reasons why somebody doesn't ask. They don't know that this room exists. Or they think that it's gone anyway. Or..."
+> **Neha:** "First I check if it's my mistake. Perhaps somebody has asked, but for a *tiffin* and not for a *lunch box*. So I bring the words into one form. Perhaps the bus was wrong. So I let the leftovers from both sides meet once more, without the bus. And if there's still nobody, I don't say that nobody wants them. There can be many reasons why somebody doesn't ask. They don't know that this room exists. Or they think that it's gone anyway. Or..."
 
 She stops.
 
@@ -583,13 +588,13 @@ She stops.
 >
 > **Neha:** "Or they don't like to say that they've lost something."
 
-It's raining harder now. Suresh turns his glass round, once.
+It's raining harder now. Suresh turns his cup round, once.
 
 > **Suresh:** "And what do you do then?"
 >
 > **Neha:** "I'd ask again," she says quietly. "A little later."
 
-**A good answer:** "First I check my own work: different words for the same thing, a wrong bus, a space. I let the rows without a partner meet again with fewer columns, and I look at each pair myself. For what's left after that, I say: *for three things, we have no call.* That's all I know. I don't write *no owner*, because that's another sentence. But we can write on the list that these three are here, and look again next week."
+**A good answer:** "First I check my own work: different words for the same thing, a space, a wrong bus. I clean the words. Then I let the rows without a partner meet again, without the bus, and I look at each pair myself. For what's left after that, I say: *for three things, we have no call.* That's all I know. I don't write *no owner*, because that's another sentence. But we can write on the list that these three are here, and look again next week."
 
 **Weak answer:** "Three things have no owner, so they can go." (No call and no owner are two different columns.)
 
@@ -624,19 +629,19 @@ Cover the right column with your hand, and answer each one in one short sentence
 |---|---|
 | What does `len([])` give? | 0. An empty list isn't an error |
 | Which rows are in `rows[:3]`? | The first three, so the positions 0, 1 and 2 |
-| `KeyError: 'bus'`. What does Python tell you? | There's no label *bus* in this dictionary |
+| `KeyError: 'bus'`. What does Python tell you? | There's no label *bus* in this dictionary, or no column *bus* in this table |
 | When do you open a file with `"rb"`? | When you want to see the bytes, without any table |
 | Why `utf-8-sig`? | Its mark at the beginning helps Excel to read the letters |
 | What becomes of `null` from a JSON file? | `None` |
 | What's in `shape`? | The number of rows, and then the number of columns |
-| `and` or `&`? | One answer, or a whole column of answers |
+| `and` or `&`? | `and` is for one answer, and `&` is for a whole column of answers |
 | Is NaN equal to NaN? | No. Ask with `isna()` |
 | What does `value_counts()` leave out? | The empty fields, unless you say `dropna=False` |
 | Does `strip()` also remove spaces in the middle? | No, only at both ends |
-| `%m` or `%B`? | The month as a number, or as a word |
+| `%m` or `%B`? | `%m` is the month as a number, and `%B` is the month as a word |
 | What's `NaT`? | The empty field in a column of dates |
-| `tz_convert` or `tz_localize`? | The clock moves, or it only gets a label |
-| `concat` or `merge`? | Under each other, or side by side |
+| `tz_convert` or `tz_localize`? | `tz_convert` moves the clock, and `tz_localize` only puts a label on it |
+| `concat` or `merge`? | `concat` puts tables under each other, and `merge` puts them side by side |
 | What's an anti join? | Only the rows that have no partner |
 
 ## Key takeaways
@@ -657,7 +662,7 @@ Suresh bends down. Then he puts a green folder on the counter, between the tea a
 >
 > **Neha:** "Since noon? You had it the whole time? Why didn't you say anything?"
 >
-> **Suresh:** "You said: nothing. And after question nine, you said: no. I can't give it to somebody who hasn't lost it." He thinks for a moment. "There's no telephone number on it, and there's more than one Neha. And I don't open other people's things."
+> **Suresh:** "You said: nothing. And after question nine, you said: no. I can't give it to somebody who hasn't lost it." He thinks for a moment. "I was nearly sure. But in July, I was nearly sure nine times, and then nine people stood in the rain for one umbrella. So I asked you. Three times."
 
 Now she tells him all of it. She'd noticed it at lunch. She only wanted to ask quickly, at the lost property room, and then go to her interview. But he said that he was Suresh. So this *was* her interview.
 
@@ -671,13 +676,13 @@ Now she tells him all of it. She'd noticed it at lunch. She only wanted to ask q
 
 He reads her papers, one page after the other, and he makes the last cross.
 
-> **Suresh:** "Monday, ten o'clock, at the head office. Rahul will ask you the other half."
+> **Suresh:** "Nisha has written: *more than fifteen crosses, then Monday.* So, Monday, ten o'clock, at the head office. Rahul will ask you the other half."
 >
 > **Neha:** "So have I got the job?"
 >
 > **Suresh:** "I don't know. I only have the umbrellas."
 
-She thanks him, and she runs out into the rain. She's halfway across the yard when she hears him call.
+She thanks him, takes an umbrella from stand number 5, and runs. She's halfway across the yard when she hears him call.
 
 > **Suresh:** "What have you lost?"
 
@@ -692,7 +697,7 @@ Neha stops. The green folder is still lying on the counter. This time, she doesn
 - An empty field isn't a no.
 - Two equal rows can be two things. Ask for a number, count, ask a person, and only then remove.
 - Name the format of a date, and test it with a day under 13.
-- The same number of rows before and after a join proves nothing. Look at who's missing, and at who's there twice.
+- The same number of rows before and after an inner join proves nothing. Look at who's missing, at who's there twice, and at what's been promised twice.
 - If you've lost something, say so. Somebody may have it under the counter.
 
 ## Next steps
