@@ -328,7 +328,7 @@ At nine, the driver calls out "Ajmer!" Rahul wakes up, grabs his bag, and jumps 
 
 ## A no that came too quickly
 
-Friday, six in the morning. On 38 screens, there's a list. Nobody got up for it. In the log, there's one line, and it says that everything is fine:
+Friday, six in the morning. On 38 screens, the new list is there. Nobody got up for it. In the log, there's one line, and it says that everything is fine:
 
 ```python
 !python night.py --day 2026-08-26
@@ -471,7 +471,7 @@ Writing test_clock.py
 4 passed in 0.02s
 ```
 
-In `night.py`, only one line changes: `default=yesterday()` instead of `date.today() - timedelta(days=1)`. (On Windows and in a small container, Python may not have a list of the time zones. `uv add tzdata` brings it along.)
+In `night.py`, only one line changes: `default=yesterday()` instead of `date.today() - timedelta(days=1)`. (On Windows and in a small container, Python may not know the time zones. `uv add tzdata` brings it along.)
 
 Changing the file on her laptop isn't enough. In Azure, there's still the old box. So she builds a new one with the number 2, and tells the job to take it:
 
@@ -773,7 +773,7 @@ At six, he switches on his computer. The small line is green. But his own list i
 >
 > **Nisha:** "Read the first line."
 
-On Saturday evening, she'd added one more thing. A list with no rows and a list that's missing look the same on a screen. So each room gets a line that says what the program has seen:
+On Saturday evening, she'd added one more thing. An empty list and a missing list look the same on a screen. So each room gets a line that says what the program has seen:
 
 ```python
 !python night.py --day 2026-08-30
