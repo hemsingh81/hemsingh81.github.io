@@ -730,7 +730,7 @@ At half past eight, Geeta doesn't call. She comes. It takes her some time to get
 - Do it yourself, here in the browser: [The mango tree for the third floor](#labs/lab-py-files). It takes 25 minutes.
 - Files that arrive each night, and what can go wrong with them: [Data contracts and data quality](#de-quality-governance).
 - The same cleaning by clicks: [Ch 2 · The book that three people typed](#pbi-power-query).
-- Next in this track: Chapter 3, about tables. Next Monday, three lists come at once, and one of them has 400 rows.
+- Next in this track: [Ch 3 · Not one red thing in four hundred](#py-table). Next Monday, three lists come at once, and one of them has 400 rows.
 
 Do you want to go on with this page on your own computer? Then you need its files. These lines make them:
 

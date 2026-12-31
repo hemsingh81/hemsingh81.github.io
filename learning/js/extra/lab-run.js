@@ -64,7 +64,7 @@ def lab(code, check, setup=""):
 let pyodide = null;
 async function runPython({ code, check, setup, cells, upto }, tell) {
   if (!pyodide) { tell("Starting Python in your browser. The first time takes a few seconds…"); pyodide = (await import(PYO + "pyodide.mjs")).loadPyodide({ indexURL: PYO }).then((p) => { p.runPython(PY); return p; }); }
-  const py = await pyodide.catch((e) => { pyodide = null; throw e; }), all = cells ? cells.slice(0, upto + 1).join("\n") : code;
+  const py = await pyodide.catch((e) => { pyodide = null; throw e; }), all = (setup || "") + "\n" + (cells ? cells.slice(0, upto + 1).join("\n") : code);
   if (/^\s*(import|from)\s/m.test(all)) { tell("Fetching what your code imports…"); await py.loadPackagesFromImports(all).catch(() => {}); }
   tell("Running your Python…", true);
   const fn = py.globals.get(cells ? "cells" : "lab"), list = cells && py.toPy(cells), r = JSON.parse(cells ? fn(list, upto, setup || "") : fn(code, check, setup || ""));
