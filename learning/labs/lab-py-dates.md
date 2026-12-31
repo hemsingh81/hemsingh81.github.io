@@ -99,8 +99,9 @@ def _():
 def _():
     t = pd.DataFrame([{"name": "Asha", "toy": "bus", "source": "paper", "lent": "08/13/2026"},
                       {"name": "Asha", "toy": "ball", "source": "phone", "lent": "13/08/2026"},
-                      {"name": "Asha", "toy": "kite", "source": "form", "lent": "2026-08-13T10:00Z"}])
-    equal(int(to_day(t)["day"].isna().sum()), 2, "Two dates don't fit their source, so both have to stay empty. The number of empty days is wrong.")
+                      {"name": "Asha", "toy": "kite", "source": "form", "lent": "2026-08-13T10:00Z"},
+                      {"name": "Asha", "toy": "boat", "source": "form", "lent": "last night"}])
+    equal(int(to_day(t)["day"].isna().sum()), 3, "Three texts don't fit their source, so all three have to stay empty. The number of empty days is wrong.")
 
 @test("Three people are late, on two different days")
 def _():
@@ -124,11 +125,11 @@ Each source has its own format, so each one is read alone. Put them into a dicti
 
 ## Hint 2
 
-Write into the new column with `loc`: `new.loc[rows, "day"] = pd.to_datetime(new.loc[rows, "lent"], format=form, errors="coerce")`. For `form`, the format is `"ISO8601"`. After that come three steps: to Indian time, then the label off, then the clock to midnight.
+Write into the new column with `loc`: `new.loc[rows, "day"] = pd.to_datetime(new.loc[rows, "lent"], format=pattern, errors="coerce")`. The rows from `form` need the format `"ISO8601"`. After that come three steps: to Indian time, then the label off, then the clock to midnight.
 
 ## Hint 3
 
-The three steps are `.dt.tz_convert("Asia/Kolkata").dt.tz_localize(None).dt.normalize()`. In `piles`, an empty day is neither late nor fine, so count it with `isna()`. In `reminder`, `row["day"].strftime("%d %B %Y")` writes the month as a word.
+The three steps are `.dt.tz_convert("Asia/Kolkata").dt.tz_localize(None).dt.normalize()`. In `piles`, an empty day is neither late nor fine, so count it with `isna()`. In `reminder`, `row["day"].strftime("%d %B %Y")` writes the month as a word. `%d` always gives two digits, so it's 01 August.
 
 ## Solution
 
@@ -139,11 +140,11 @@ FORMATS = {"paper": "%d/%m/%Y", "phone": "%m/%d/%Y"}
 
 def to_day(t):
     new = t.copy()
-    for source, form in FORMATS.items():
+    for source, pattern in FORMATS.items():
         rows = new["source"] == source
-        new.loc[rows, "day"] = pd.to_datetime(new.loc[rows, "lent"], format=form, errors="coerce")
+        new.loc[rows, "day"] = pd.to_datetime(new.loc[rows, "lent"], format=pattern, errors="coerce")
     rows = new["source"] == "form"
-    utc = pd.to_datetime(new.loc[rows, "lent"], format="ISO8601")
+    utc = pd.to_datetime(new.loc[rows, "lent"], format="ISO8601", errors="coerce")
     new.loc[rows, "day"] = utc.dt.tz_convert("Asia/Kolkata").dt.tz_localize(None).dt.normalize()
     return new
 
